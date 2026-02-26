@@ -39,21 +39,19 @@ sudo make install
 
 ## Configuration
 
-Edit `config.h` before building. You'll need to:
-
-1. **Set your mouse device path** - Find yours with `evtest` or by poking around `/dev/input/`. Mine's at `/dev/input/event5` but yours is probably different.
-
-2. **Configure your button mappings** - The default config swaps `BTN_RIGHT` and `BTN_EXTRA` (right-click and the side button). Change the `button_remaps` array to whatever you want. There's a list of available button codes in the comments.
+Edit `config.h` before building to configure your button mappings. The default config swaps `BTN_RIGHT` and `BTN_EXTRA` (right-click and the side button). Change the `event_remaps` array to whatever you want. There's a list of available button codes in the comments.
 
 Example config:
 
 ```c
-static const struct button_remap button_remaps[] = {
-    {BTN_RIGHT, BTN_EXTRA},    // Right button → Side button
-    {BTN_EXTRA, BTN_RIGHT},    // Side button → Right button
-    {BTN_MIDDLE, BTN_FORWARD}, // Middle → Forward
+static const struct event_remap event_remaps[] = {
+    {BTN_RIGHT, ANY, BTN_EXTRA},    // Right button → Side button
+    {BTN_EXTRA, ANY, BTN_RIGHT},    // Side button → Right button
+    {BTN_MIDDLE, ANY, BTN_FORWARD}, // Middle → Forward
 };
 ```
+
+You can also set a default device path in `config.h`, though this can be overridden at runtime with the `-d` flag.
 
 ## Running
 
@@ -61,6 +59,20 @@ After building, run it with:
 
 ```bash
 sudo ./gameball-remap
+```
+
+If your device path changes (e.g., after a reboot), you can specify it at runtime:
+
+```bash
+sudo ./gameball-remap -d event5
+# or
+sudo ./gameball-remap -d /dev/input/event5
+```
+
+For help:
+
+```bash
+./gameball-remap -h
 ```
 
 Or if you don't want to use `sudo` every time, add yourself to the `input` group:
