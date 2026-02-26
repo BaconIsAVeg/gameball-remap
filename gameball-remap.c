@@ -2,10 +2,27 @@
 #include <libevdev/libevdev-uinput.h>
 #include <libevdev/libevdev.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 #include "config.h"
+
+// Print usage information
+void print_usage(const char *program_name)
+{
+  printf("Usage: %s [OPTIONS]\n\n", program_name);
+  printf("Remap mouse buttons and scroll events using libevdev.\n\n");
+  printf("Options:\n");
+  printf("  -d DEVICE    Specify input device (e.g., event5 or /dev/input/event5)\n");
+  printf("               Default: %s\n", DEFAULT_DEVICE);
+  printf("  -h           Show this help message and exit\n\n");
+  printf("Examples:\n");
+  printf("  %s                    # Use default device from config.h\n", program_name);
+  printf("  %s -d event5          # Use /dev/input/event5\n", program_name);
+  printf("  %s -d /dev/input/event5\n\n", program_name);
+  printf("Tip: Find your device with 'evtest' or check /dev/input/\n");
+}
 
 // Helper function to determine event type from event code
 unsigned int get_event_type(unsigned int code) {
@@ -34,17 +51,41 @@ int direction_matches(int required_direction, int actual_value) {
   return 0;
 }
 
-int main() {
+int main(int argc, char *argv[]) {
   struct libevdev *dev;
   struct libevdev_uinput *uidev;
   struct input_event ev;
-  int fd, rc;
+  int fd, rc, opt;
   unsigned int i;
+  const char *device_path = DEFAULT_DEVICE;
+  char device_buffer[256];
+
+  // Parse command-line arguments
+  while ((opt = getopt(argc, argv, "d:h")) != -1) {
+    switch (opt) {
+    case 'd':
+      // Handle both "event5" and "/dev/input/event5" formats
+      if (strncmp(optarg, "/dev/", 5) == 0) {
+        device_path = optarg;
+      } else {
+        snprintf(device_buffer, sizeof(device_buffer), "/dev/input/%s", optarg);
+        device_path = device_buffer;
+      }
+      break;
+    case 'h':
+      print_usage(argv[0]);
+      return 0;
+    default:
+      print_usage(argv[0]);
+      return 1;
+    }
+  }
 
   // Open the real mouse device
-  fd = open(DEFAULT_DEVICE, O_RDONLY);
+  fd = open(device_path, O_RDONLY);
   if (fd < 0) {
     perror("Failed to open mouse device");
+    fprintf(stderr, "Device path: %s\n", device_path);
     fprintf(stderr,
             "Tip: Find your mouse device with 'evtest' or check /dev/input/\n");
     return 1;
@@ -85,7 +126,7 @@ int main() {
   }
 
   printf("Mouse remapping active\n");
-  printf("Source device: %s\n", DEFAULT_DEVICE);
+  printf("Source device: %s\n", device_path);
   printf("Virtual device: %s (%s)\n", libevdev_uinput_get_devnode(uidev),
          libevdev_get_name(dev));
 

@@ -5,7 +5,7 @@
 
 // Default device path
 // Change this to match your mouse device (find it with evtest or check
-// /dev/input/)
+// /dev/input/), or override at runtime with -d flag
 #define DEFAULT_DEVICE "/dev/input/event5"
 
 // Virtual device name (shows up in /proc/bus/input/devices)
