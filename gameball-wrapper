@@ -1,0 +1,49 @@
+#!/bin/bash
+#
+# Wrapper script to find and run gameball-remap with the correct event device.
+# Looks for devices in /dev/input/by-id/ matching the given name pattern.
+#
+
+set -e
+
+if [ $# -lt 1 ]; then
+    echo "Usage: $0 <device-name-pattern> [gameball-remap-args...]"
+    echo ""
+    echo "Arguments:"
+    echo "  device-name-pattern   Part of the device name to match (e.g., 'GameBall')"
+    echo "  gameball-remap-args   Additional arguments to pass to gameball-remap"
+    echo ""
+    echo "Examples:"
+    echo "  $0 Gameball                    # Find Gameball device and run with defaults"
+    echo "  $0 Gameball -v                 # Pass -v to gameball-remap"
+    exit 1
+fi
+
+DEVICE_PATTERN="$1"
+shift
+
+INPUT_DIR="/dev/input/by-id"
+EVENT_DEV=""
+
+for link in "$INPUT_DIR"/usb-*; do
+    [ -e "$link" ] || continue
+    basename=$(basename "$link")
+    if [[ "$basename" == *"-event"* ]] && [[ "${basename,,}" == *"${DEVICE_PATTERN,,}"* ]]; then
+        EVENT_DEV=$(readlink -f "$link" | grep -oP 'event\d+$')
+        if [ -n "$EVENT_DEV" ]; then
+            break
+        fi
+    fi
+done
+
+if [ -z "$EVENT_DEV" ]; then
+    echo "Error: No device found matching pattern '$DEVICE_PATTERN'" >&2
+    echo "" >&2
+    echo "Available event devices in $INPUT_DIR:" >&2
+    ls -1 "$INPUT_DIR" 2>/dev/null | grep -E 'event-(mouse|joystick|if[0-9]+)$' >&2
+    exit 1
+fi
+
+echo "Found device: $EVENT_DEV (matched by '$DEVICE_PATTERN')"
+
+exec /usr/local/bin/gameball-remap -d "$EVENT_DEV" "$@"

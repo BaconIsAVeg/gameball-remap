@@ -1,5 +1,6 @@
 # Program name
 TARGET = gameball-remap
+WRAPPER = gameball-wrapper
 
 # Compiler and flags
 CC = gcc
@@ -18,7 +19,8 @@ $(TARGET): gameball-remap.c
 # Install the program (requires root)
 install: $(TARGET)
 	install -m 755 $(TARGET) $(INSTALL_DIR)/$(TARGET)
-	@echo "Installed $(TARGET) to $(INSTALL_DIR)"
+	install -m 755 $(WRAPPER) $(INSTALL_DIR)/$(WRAPPER)
+	@echo "Installed $(TARGET) and $(WRAPPER) to $(INSTALL_DIR)"
 
 # Clean build artifacts
 clean:
@@ -27,7 +29,8 @@ clean:
 # Uninstall the program (requires root)
 uninstall:
 	rm -f $(INSTALL_DIR)/$(TARGET)
-	@echo "Uninstalled $(TARGET) from $(INSTALL_DIR)"
+	rm -f $(INSTALL_DIR)/$(WRAPPER)
+	@echo "Uninstalled $(TARGET) and $(WRAPPER) from $(INSTALL_DIR)"
 
 # Show help
 help:
